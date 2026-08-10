@@ -66,6 +66,7 @@ class KNearestNeighbor(object):
         """
         num_test = X.shape[0]
         num_train = self.X_train.shape[0]
+        print(f"Shape of num_test {num_test}, num_train {num_train}")
         dists = np.zeros((num_test, num_train))
         for i in range(num_test):
             for j in range(num_train):
@@ -77,6 +78,8 @@ class KNearestNeighbor(object):
                 # not use a loop over dimension, nor use np.linalg.norm().          #
                 #####################################################################
                 # ### START CODE HERE ###
+                dist = X[i] - self.X_train[j]
+                dists[i, j] = np.sqrt(np.sum(dist ** 2))
                 # ### END CODE HERE ###
         return dists
 
@@ -99,6 +102,8 @@ class KNearestNeighbor(object):
             # Do not use np.linalg.norm().                                        #
             #######################################################################
             # ### START CODE HERE ###
+            dist = X[i] - self.X_train
+            dists[i, :] = np.sqrt(np.sum(dist ** 2, axis = 1))
             # ### END CODE HERE ###
         return dists
 
@@ -127,6 +132,7 @@ class KNearestNeighbor(object):
         #       Use of the fact that (x - y)**2 = x**2 + y**2 - 2*x*y           #
         #########################################################################
         # ### START CODE HERE ###
+        dists = np.sqrt(np.sum(self.X_train[:, None, :] ** 2 + X[None, :, :] ** 2 - 2 * self.X_train[:, None, :] * X[None, :, :], axis = 2))
         # ### END CODE HERE ###
         return dists
 
@@ -157,6 +163,7 @@ class KNearestNeighbor(object):
             # Hint: Look up the function numpy.argsort.                             #
             #########################################################################
             # ### START CODE HERE ###
+            closest_y = self.y_train[np.argsort(dists[i])[:k]]
             # ### END CODE HERE ###
             #########################################################################
             # TODO:                                                                 #
@@ -166,6 +173,7 @@ class KNearestNeighbor(object):
             # label.                                                                #
             #########################################################################
             # ### START CODE HERE ###
+            y_pred[i] = np.argmax(np.bincount(closest_y))
             # ### END CODE HERE ###
 
         return y_pred

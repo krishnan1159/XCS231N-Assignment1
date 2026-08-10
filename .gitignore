@@ -1,0 +1,7 @@
+# Python bytecode and cache directories
+__pycache__/
+*.py[cod]
+
+# Downloaded datasets (keep the downloader script tracked)
+src/submission/xcs231n/datasets/*
+!src/submission/xcs231n/datasets/get_datasets.sh
