@@ -55,6 +55,10 @@ class TwoLayerNet(object):
         # weights and biases using the keys 'W2' and 'b2'.                         #
         ############################################################################
         # ### START CODE HERE ###
+        self.params["W1"] = np.random.randn(input_dim, hidden_dim) * weight_scale
+        self.params["b1"] = np.zeros(hidden_dim)
+        self.params["W2"] = np.random.randn(hidden_dim, num_classes) * weight_scale
+        self.params["b2"] = np.zeros(num_classes)
         # ### END CODE HERE ###
         ############################################################################
         #                             END OF YOUR CODE                             #
@@ -85,6 +89,9 @@ class TwoLayerNet(object):
         # class scores for X and storing them in the scores variable.              #
         ############################################################################
         # ### START CODE HERE ###
+        z1, l1_cache = affine_forward(X, self.params["W1"], self.params["b1"]) # X (N, d1, d2 ... dk), z1 -> (N, hidden_dim)
+        a1, l1_relu_cache = relu_forward(z1) # z1 -> (N, hidden_dim), a1 -> (N, hidden_dim)
+        scores, l2_cache = affine_forward(a1, self.params["W2"], self.params["b2"]) # a1 -> (N, hidden_dim), scores -> (N, num_classes)
         # ### END CODE HERE ###
         ############################################################################
         #                             END OF YOUR CODE                             #
@@ -106,6 +113,16 @@ class TwoLayerNet(object):
         # of 0.5 to simplify the expression for the gradient.                      #
         ############################################################################
         # ### START CODE HERE ###
+        forward_loss, dout = softmax_loss(scores, y) # dout -> (N, num_classes)
+        loss = forward_loss + self.reg * 0.5 * (np.sum(self.params["W1"] ** 2) + np.sum(self.params["W2"] ** 2))
+        da1, dW2, db2 = affine_backward(dout, l2_cache)
+        dz1 = relu_backward(da1, l1_relu_cache)
+        _, dW1, db1 = affine_backward(dz1, l1_cache)
+
+        grads["W1"] = dW1 + self.reg * self.params["W1"]
+        grads["b1"] = db1
+        grads["W2"] = dW2 + self.reg * self.params["W2"]
+        grads["b2"] = db2
         # ### END CODE HERE ###
         ############################################################################
         #                             END OF YOUR CODE                             #
@@ -200,6 +217,10 @@ class FullyConnectedNet(object):
         # parameters should be initialized to zeros.                               #
         ############################################################################
         # ### START CODE HERE ###
+        dims = np.concatenate(([input_dim], hidden_dims, [num_classes]))
+        for idx, (din, dout) in enumerate(zip(dims[:-1], dims[1:])):
+            self.params[f"W{idx + 1}"] = np.random.randn(din, dout) * weight_scale
+            self.params[f"b{idx + 1}"] = np.zeros(dout)
         # ### END CODE HERE ###
         ############################################################################
         #                             END OF YOUR CODE                             #
@@ -271,6 +292,19 @@ class FullyConnectedNet(object):
         # layer, etc.                                                              #
         ############################################################################
         # ### START CODE HERE ###
+        caches = []
+        reg_factor = 0.0
+        for layer_idx in range(1, self.num_layers):
+            X, cache = affine_forward(X, self.params[f"W{layer_idx}"], self.params[f"b{layer_idx}"])
+            if self.reg > 0:
+                reg_factor += np.sum(self.params[f"W{layer_idx}"] ** 2)
+            caches.append(("affine", layer_idx, cache))
+            X, cache = relu_forward(X)
+            caches.append(("relu", layer_idx, cache))
+
+        scores, cache = affine_forward(X, self.params[f"W{self.num_layers}"], self.params[f"b{self.num_layers}"])
+        caches.append(("affine", self.num_layers, cache))
+
         # ### END CODE HERE ###
         ############################################################################
         #                             END OF YOUR CODE                             #
@@ -295,6 +329,18 @@ class FullyConnectedNet(object):
         # of 0.5 to simplify the expression for the gradient.                      #
         ############################################################################
         # ### START CODE HERE ###
+        forward_loss, dout = softmax_loss(scores, y)
+        loss = forward_loss + 0.5 * self.reg * reg_factor
+        for cache_entry in caches[::-1]:
+            layer_name, layer_num, cache = cache_entry
+            if layer_name == "affine":
+                x, w, b = cache
+                dout, dW, db = affine_backward(dout, cache)
+                grads[f"W{layer_num}"] = dW + self.reg * w
+                grads[f"b{layer_num}"] = db
+            elif layer_name == "relu":
+                dout = relu_backward(dout, cache)
+
         # ### END CODE HERE ###
         ############################################################################
         #                             END OF YOUR CODE                             #

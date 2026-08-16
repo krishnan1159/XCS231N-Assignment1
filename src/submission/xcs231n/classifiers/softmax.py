@@ -29,10 +29,13 @@ def softmax_loss_naive(W, X, y, reg):
     # compute the loss and the gradient
     num_classes = W.shape[1]
     num_train = X.shape[0]
+    test = []
     for i in range(num_train):
         scores = X[i].dot(W)
 
         # compute the probabilities in numerically stable way
+        test.append(scores)
+        print(scores)
         scores -= np.max(scores)
         p = np.exp(scores)
         p /= p.sum()  # normalize
@@ -41,7 +44,13 @@ def softmax_loss_naive(W, X, y, reg):
         loss -= logp[y[i]]  # negative log probability is the loss
 
         # ### START CODE HERE ###
+        # Each column acts as template for the feature for the output
+        p[y[i]] -= 1
+        dW = dW + X[i].T[:, None] @ p[None, :] # Accumulating gradient over all the training examples.
         # ### END CODE HERE ###
+    
+    print(f"Mean : {np.mean(test)}, SD : {np.std(test)}")
+
 
     # normalized hinge loss plus regularization
     loss = loss / num_train + reg * np.sum(W * W)
@@ -55,6 +64,8 @@ def softmax_loss_naive(W, X, y, reg):
     # code above to compute the gradient.                                       #
     #############################################################################
     # ### START CODE HERE ###
+    dW = dW / num_train
+    dW += 2 * reg * W
     # ### END CODE HERE ###
 
     return loss, dW
@@ -76,6 +87,12 @@ def softmax_loss_vectorized(W, X, y, reg):
     # result in loss.                                                           #
     #############################################################################
     # ### START CODE HERE ###
+    num_train = X.shape[0]
+    logits = X @ W # (N, C)
+    logits = logits - np.max(logits, axis = 1, keepdims=True) # (N, C)
+    probs = np.exp(logits) / np.sum(np.exp(logits), axis = 1, keepdims=True) # (N, C)
+    logprobs = np.log(probs + 1e-8) # (N, C)
+    loss = -np.mean(logprobs[np.arange(num_train), y]) + reg * np.sum(W * W) # scalar in the end.
     # ### END CODE HERE ###
 
     #############################################################################
@@ -88,6 +105,8 @@ def softmax_loss_vectorized(W, X, y, reg):
     # loss.                                                                     #
     #############################################################################
     # ### START CODE HERE ###
+    probs[np.arange(num_train), y] -= 1
+    dW = (X.T @ probs) / num_train + 2 * reg * W
     # ### END CODE HERE ###
 
     return loss, dW

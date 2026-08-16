@@ -66,7 +66,6 @@ class KNearestNeighbor(object):
         """
         num_test = X.shape[0]
         num_train = self.X_train.shape[0]
-        print(f"Shape of num_test {num_test}, num_train {num_train}")
         dists = np.zeros((num_test, num_train))
         for i in range(num_test):
             for j in range(num_train):
@@ -132,7 +131,8 @@ class KNearestNeighbor(object):
         #       Use of the fact that (x - y)**2 = x**2 + y**2 - 2*x*y           #
         #########################################################################
         # ### START CODE HERE ###
-        dists = np.sqrt(np.sum(self.X_train[:, None, :] ** 2 + X[None, :, :] ** 2 - 2 * self.X_train[:, None, :] * X[None, :, :], axis = 2))
+        dists_squared = np.sum(X ** 2, axis = 1, keepdims = True) + np.sum(self.X_train ** 2, axis = 1) - 2 * X @ self.X_train.T
+        dists = np.sqrt(dists_squared)
         # ### END CODE HERE ###
         return dists
 
